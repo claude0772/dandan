@@ -49,7 +49,6 @@ const EV_BOX: Record<EvidenceKind, string> = {
 };
 
 const SIZE = 10;
-const LINE = 12;
 const FACTS = { width: 510, maxLines: 33 }; // TR-205 item 6 box is 522 x 419 pt
 const MC031 = { width: 530, maxLines: 37 }; // MC-031 body box is 542 x 462 pt
 
