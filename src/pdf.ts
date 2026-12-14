@@ -3,7 +3,6 @@
  * This file only sends the user's answers, receives the PDF, and saves it. The blank forms and the filling code
  * are not in the app.
  */
-import { Platform } from 'react-native';
 import { FORM_URL, hasBackend } from './api';
 import type { Draft } from './logic';
 
@@ -58,16 +57,4 @@ async function request(kind: 'tr205' | 'tr220', d: Draft): Promise<Uint8Array> {
 export const buildTr205 = (d: Draft) => request('tr205', d);
 export const buildTr220 = (d: Draft) => request('tr220', d);
 
-/** Browser download. Native builds save through the share sheet instead (added with the iOS build). */
-export function downloadPdf(bytes: Uint8Array, filename: string) {
-  if (Platform.OS !== 'web') return;
-  const blob = new Blob([bytes as BlobPart], { type: 'application/pdf' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
-}
+export { savePdf } from './savePdf';

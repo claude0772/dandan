@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { LEGAL } from './src/data';
+import { loadStored, saveStored } from './src/storage';
 import { LANGS, t, type Lang } from './src/i18n';
 import { confirmPayment, hasBackend, ticketStatus } from './src/api';
 import { buildStatement, emptyDraft, type Draft } from './src/logic';
@@ -13,14 +14,21 @@ const STORE_KEY = 'dandan.draft.v1';
 
 type Saved = { lang: Lang; screen: ScreenId; draft: Draft };
 
-/** Drafts are kept in the browser only (web). Native builds will use device storage in a later step. */
-function load(): Saved | null {
-  if (Platform.OS !== 'web') return null;
+function parseSaved(raw: string | null | undefined): Saved | null {
   try {
-    const raw = globalThis.localStorage?.getItem(STORE_KEY);
     if (!raw) return null;
     const v = JSON.parse(raw) as Saved;
     return v && v.draft && v.lang && v.screen ? { ...v, draft: { ...emptyDraft(), ...v.draft } } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Web keeps the draft in localStorage (read here, synchronously). Native uses src/storage.native.ts. */
+function load(): Saved | null {
+  if (Platform.OS !== 'web') return null;
+  try {
+    return parseSaved(globalThis.localStorage?.getItem(STORE_KEY));
   } catch {
     return null;
   }
@@ -64,7 +72,26 @@ export default function App() {
   const [draft, setDraft] = useState<Draft>(initial?.draft ?? emptyDraft());
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  useEffect(() => save({ lang, screen, draft }), [lang, screen, draft]);
+  // Web reads its saved draft synchronously above. Native storage is asynchronous, so it is read once here,
+  // and nothing is written until that read has finished (otherwise an empty draft could overwrite a saved one).
+  const [hydrated, setHydrated] = useState(Platform.OS === 'web');
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    loadStored(STORE_KEY).then((raw) => {
+      const v = parseSaved(raw);
+      if (v) {
+        setLang(v.lang);
+        setScreen(v.screen);
+        setDraft(v.draft);
+      }
+      setHydrated(true);
+    });
+  }, []);
+  useEffect(() => {
+    if (!hydrated) return;
+    if (Platform.OS === 'web') save({ lang, screen, draft });
+    else void saveStored(STORE_KEY, JSON.stringify({ lang, screen, draft }));
+  }, [hydrated, lang, screen, draft]);
 
   // Coming back from Stripe Checkout: ?paid=1&session_id=... (or ?paid=0 when the user backed out).
   const [payNote, setPayNote] = useState<'checking' | 'pending' | null>(null);

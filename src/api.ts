@@ -3,6 +3,7 @@
  * EXPO_PUBLIC_API_URL is set for real builds. Without it the app runs as a preview with simulated payment.
  * There are no accounts: a ticket id and a secret made on this device identify the purchase.
  */
+import * as Crypto from 'expo-crypto';
 import type { Lang } from './i18n';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
@@ -32,11 +33,8 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
   return j as T;
 }
 
-function randomBytes(n: number): Uint8Array {
-  const c = globalThis.crypto;
-  if (!c?.getRandomValues) throw new ApiError('no_random');
-  return c.getRandomValues(new Uint8Array(n));
-}
+// expo-crypto gives secure random bytes on web, iOS and Android alike.
+const randomBytes = (n: number): Uint8Array => Crypto.getRandomBytes(n);
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 
 export function newTicketId(): string {

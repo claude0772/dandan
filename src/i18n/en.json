@@ -201,7 +201,6 @@
   "form.made": "Downloaded. Read every line, then sign and date it by hand.",
   "form.madeCount": "Downloaded. Count every page you attach, write the number in item 7, then sign and date it by hand.",
   "form.failed": "The form could not be made. Your answers are still saved. Please try again.",
-  "form.nativeSoon": "Saving the PDF on iPhone is added with the App Store build.",
   "packet.formVersion": "This is the TR-205 used through December 31, 2026. A revised TR-205 takes effect January 1, 2027. If the court will receive your request in 2027, wait for the 2027 form. DanDan adds it as soon as the courts publish it.",
   "evidence.kind": "What kind of item is it?",
   "ekind.photo": "Photograph",

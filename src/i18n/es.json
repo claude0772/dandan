@@ -201,7 +201,6 @@
   "form.made": "Descargado. Lea cada línea; luego firme y ponga la fecha a mano.",
   "form.madeCount": "Descargado. Cuente todas las páginas que adjunta, escriba el número en el punto 7; luego firme y ponga la fecha a mano.",
   "form.failed": "No se pudo crear el formulario. Sus respuestas siguen guardadas. Inténtelo de nuevo.",
-  "form.nativeSoon": "Guardar el PDF en iPhone llega con la versión del App Store.",
   "packet.formVersion": "Este es el TR-205 que se usa hasta el 31 de diciembre de 2026. Un TR-205 revisado entra en vigor el 1 de enero de 2027. Si el tribunal recibirá su solicitud en 2027, espere el formulario de 2027. DanDan lo agrega en cuanto los tribunales lo publiquen.",
   "evidence.kind": "¿Qué tipo de elemento es?",
   "ekind.photo": "Fotografía",

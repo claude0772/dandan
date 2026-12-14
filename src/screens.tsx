@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { hasBackend, translationEnabled, newTicketId, newTicketSecret, startCheckout, translateStatement, ApiError } from './api';
-import { EVIDENCE_KINDS, buildTr205, buildTr220, downloadPdf, unsupportedChars, type EvidenceKind } from './pdf';
+import { EVIDENCE_KINDS, buildTr205, buildTr220, savePdf, unsupportedChars, type EvidenceKind } from './pdf';
 import { LEGAL, COUNTIES, COURTS, DEFENSES, LEVELS, PRICE, QUESTIONS, TYPES, type County, type Level, type TicketType, type YesNo } from './data';
 import { formatDate, t, type Key, type Lang } from './i18n';
 import { NEW_TRIAL_DAYS, addDays, buildStatement, checkTicket, daysUntil, money, parseDate, parseMoney, type Draft } from './logic';
@@ -350,10 +350,9 @@ export function Packet({ lang, d, set, go }: ScreenProps) {
   };
   const make = async () => {
     setMsg(null);
-    if (Platform.OS !== 'web') return setMsg({ kind: 'warn', text: t(lang, 'form.nativeSoon') });
     setBusy(true);
     try {
-      downloadPdf(await buildTr205({ ...d, statement }), 'DanDan-TR-205.pdf');
+      await savePdf(await buildTr205({ ...d, statement }), 'DanDan-TR-205.pdf');
       setMsg({ kind: 'good', text: t(lang, d.evidence.some((e) => e.trim()) ? 'form.madeCount' : 'form.made') });
     } catch (e) {
       const m = e instanceof Error ? e.message : '';
@@ -448,9 +447,8 @@ export function Checklist({ lang, d, set, reset }: ScreenProps) {
           disabled={!decision || !d.fullName.trim() || !d.violations.trim()}
           onPress={async () => {
             setMsg220(null);
-            if (Platform.OS !== 'web') return setMsg220(t(lang, 'form.nativeSoon'));
             try {
-              downloadPdf(await buildTr220(d), 'DanDan-TR-220.pdf');
+              await savePdf(await buildTr220(d), 'DanDan-TR-220.pdf');
               setMsg220(t(lang, 'form.made'));
             } catch (e) {
               const m = e instanceof Error ? e.message : '';
