@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { EVIDENCE_KINDS, buildTr205, buildTr220, downloadPdf, type EvidenceKind } from './pdf';
+import { hasBackend, newTicketId, newTicketSecret, startCheckout, translateStatement, ApiError } from './api';
+import { EVIDENCE_KINDS, buildTr205, buildTr220, downloadPdf, unsupportedChars, type EvidenceKind } from './pdf';
 import { COUNTIES, COURTS, DEFENSES, LEVELS, PRICE, QUESTIONS, TYPES, type County, type Level, type TicketType, type YesNo } from './data';
 import { formatDate, t, type Key, type Lang } from './i18n';
 import { NEW_TRIAL_DAYS, addDays, buildStatement, checkTicket, daysUntil, money, parseDate, parseMoney, type Draft } from './logic';
@@ -263,20 +264,47 @@ export function Evidence({ lang, d, set, go }: ScreenProps) {
 }
 
 export function Pay({ lang, d, set, go }: ScreenProps) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const native = Platform.OS !== 'web';
+  const pay = async () => {
+    if (!hasBackend) {
+      set({ paid: true, statement: buildStatement(d) });
+      go('packet');
+      return;
+    }
+    setBusy(true);
+    setErr(null);
+    try {
+      const ticketId = d.ticketId || newTicketId();
+      const ticketSecret = d.ticketSecret || newTicketSecret();
+      // Saved before leaving for Stripe, so the purchase can be matched when the user comes back.
+      set({ ticketId, ticketSecret });
+      const r = await startCheckout(ticketId, ticketSecret, window.location.origin + window.location.pathname, lang);
+      if (r.paid) {
+        set({ paid: true, statement: d.statement ?? buildStatement(d) });
+        go('packet');
+      } else if (r.url) {
+        window.location.assign(r.url);
+        return;
+      } else {
+        setErr(t(lang, 'pay.error'));
+      }
+    } catch {
+      setErr(t(lang, 'pay.error'));
+    }
+    setBusy(false);
+  };
   return (
     <View>
       <H1>{t(lang, 'pay.title')}</H1>
       <Card>
         <Row k={t(lang, 'pay.item')} v={money(PRICE)} />
       </Card>
-      <Note kind="warn">{t(lang, 'pay.simNote')}</Note>
-      <Btn
-        label={t(lang, 'pay.button')}
-        onPress={() => {
-          set({ paid: true, statement: buildStatement(d) });
-          go('packet');
-        }}
-      />
+      {!hasBackend ? <Note kind="warn">{t(lang, 'pay.simNote')}</Note> : native ? <Note kind="warn">{t(lang, 'pay.iosSoon')}</Note> : <Note>{t(lang, 'pay.secure')}</Note>}
+      <Btn label={t(lang, hasBackend ? 'pay.buttonReal' : 'pay.button')} disabled={busy || (hasBackend && native)} onPress={pay} />
+      {err ? <Note kind="warn">{err}</Note> : null}
+      <P dim>{t(lang, 'pay.noGuarantee')}</P>
     </View>
   );
 }
@@ -286,6 +314,20 @@ export function Packet({ lang, d, set, go }: ScreenProps) {
   const [busy, setBusy] = useState(false);
   const statement = d.statement ?? buildStatement(d);
   const ready = d.fullName.trim() !== '' && d.mailAddr.trim() !== '';
+  const [trBusy, setTrBusy] = useState(false);
+  const [trErr, setTrErr] = useState<string | null>(null);
+  const needsEnglish = unsupportedChars(statement) !== '';
+  const doTranslate = async () => {
+    setTrBusy(true);
+    setTrErr(null);
+    try {
+      const { english } = await translateStatement(d.ticketId, d.ticketSecret, statement);
+      set({ statementOriginal: statement, statement: english });
+    } catch (e) {
+      setTrErr(t(lang, e instanceof ApiError && e.code === 'limit' ? 'tr.limit' : 'tr.error'));
+    }
+    setTrBusy(false);
+  };
   const make = async () => {
     setMsg(null);
     if (Platform.OS !== 'web') return setMsg({ kind: 'warn', text: t(lang, 'form.nativeSoon') });
@@ -305,7 +347,21 @@ export function Packet({ lang, d, set, go }: ScreenProps) {
     <View>
       <H1>{t(lang, 'packet.title')}</H1>
       <Field label={t(lang, 'packet.statement')} value={d.statement ?? buildStatement(d)} onChange={(statement) => set({ statement })} multiline />
-      <Note>{t(lang, 'packet.translateNote')}</Note>
+      {!hasBackend ? <Note>{t(lang, 'packet.translateNote')}</Note> : null}
+      {hasBackend && needsEnglish ? (
+        <Card>
+          <P>{t(lang, 'tr.need')}</P>
+          <Btn label={t(lang, 'tr.button')} disabled={trBusy} onPress={doTranslate} />
+          {trErr ? <Note kind="warn">{trErr}</Note> : null}
+        </Card>
+      ) : null}
+      {d.statementOriginal ? (
+        <Card>
+          <H2>{t(lang, 'tr.original')}</H2>
+          <P>{d.statementOriginal}</P>
+          <Note kind="warn">{t(lang, 'tr.check')}</Note>
+        </Card>
+      ) : null}
       <Card>
         <H2>{t(lang, 'packet.contents')}</H2>
         {(['packet.c1', 'packet.c2', 'packet.c3', 'packet.c4', 'packet.c5'] as Key[]).map((k, i) => (

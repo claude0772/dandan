@@ -218,5 +218,19 @@
   "ekind.insurance": "保險文件",
   "ekind.other": "其他",
   "list.violations": "你要求重審的違規項目",
-  "list.violationsHint": "照判決通知上的法條抄，例如 VC 22350。"
+  "list.violationsHint": "照判決通知上的法條抄，例如 VC 22350。",
+  "pay.buttonReal": "付款 $39.99",
+  "pay.secure": "付款在 Stripe 的安全頁面進行，單單看不到你的卡號。",
+  "pay.error": "付款頁面打不開，沒有扣款。請再試一次。",
+  "pay.checking": "正在確認你的付款…",
+  "pay.pending": "還沒確認到你的付款。如果你已經付完，請稍等一下再查一次。不會重複扣款。",
+  "pay.checkAgain": "再查一次",
+  "pay.iosSoon": "iPhone 上的付款走 Apple 內購，會跟 App Store 版本一起推出。",
+  "pay.noGuarantee": "單單幫你準備文件，不保證法院的任何結果。",
+  "tr.need": "法院文件必須是英文。你的陳述裡有一部分是其他語言。",
+  "tr.button": "把我的陳述翻成英文",
+  "tr.original": "你原本寫的",
+  "tr.check": "請把上面的英文跟你原本寫的對照一遍。翻譯不能增加或改變任何事實。有不對的地方，先改好再下載表格。",
+  "tr.error": "翻譯沒有成功。請再試一次，或自己輸入英文。",
+  "tr.limit": "這張罰單的翻譯次數已經用完，請直接修改英文內容。"
 }

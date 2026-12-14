@@ -3,9 +3,10 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { LANGS, t, type Lang } from './src/i18n';
-import { emptyDraft, type Draft } from './src/logic';
+import { confirmPayment, hasBackend, ticketStatus } from './src/api';
+import { buildStatement, emptyDraft, type Draft } from './src/logic';
 import { Calc, Check, Checklist, Defenses, Disclosure, Evidence, Facts, FLOW, Home, Packet, Pay, Result, type ScreenId, type ScreenProps } from './src/screens';
-import { C } from './src/ui';
+import { Btn, C, Note } from './src/ui';
 
 const STORE_KEY = 'dandan.draft.v1';
 
@@ -63,6 +64,35 @@ export default function App() {
 
   useEffect(() => save({ lang, screen, draft }), [lang, screen, draft]);
 
+  // Coming back from Stripe Checkout: ?paid=1&session_id=... (or ?paid=0 when the user backed out).
+  const [payNote, setPayNote] = useState<'checking' | 'pending' | null>(null);
+  const unlock = () => {
+    setDraft((d) => ({ ...d, paid: true, statement: d.statement ?? buildStatement(d) }));
+    setScreen('packet');
+    setPayNote(null);
+  };
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !hasBackend) return;
+    const q = new URLSearchParams(window.location.search);
+    const paid = q.get('paid');
+    if (paid === null) return;
+    const sessionId = q.get('session_id');
+    window.history.replaceState(null, '', window.location.pathname);
+    if (paid !== '1' || !sessionId || !draft.ticketId) return setScreen('pay');
+    setPayNote('checking');
+    confirmPayment(draft.ticketId, draft.ticketSecret, sessionId)
+      .then((r) => (r.paid ? unlock() : setPayNote('pending')))
+      .catch(() => setPayNote('pending'));
+    // Runs once on load, with the draft restored from storage.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const checkAgain = () => {
+    setPayNote('checking');
+    ticketStatus(draft.ticketId, draft.ticketSecret)
+      .then((r) => (r.paid ? unlock() : setPayNote('pending')))
+      .catch(() => setPayNote('pending'));
+  };
+
   const go = (s: ScreenId) => {
     setScreen(s);
     scroll.current?.scrollTo({ y: 0, animated: false });
@@ -91,7 +121,7 @@ export default function App() {
                 <Text style={s.tag}>{t(lang, 'app.tagline')}</Text>
               </View>
             </Pressable>
-            <View style={s.badge}><Text style={s.badgeText}>{t(lang, 'common.preview')}</Text></View>
+            {!hasBackend ? <View style={s.badge}><Text style={s.badgeText}>{t(lang, 'common.preview')}</Text></View> : null}
           </View>
           <View style={s.langs} accessibilityLabel={t(lang, 'lang.label')}>
             {LANGS.map((l) => (
@@ -108,6 +138,12 @@ export default function App() {
                 </Pressable>
               ) : <View />}
               <Text style={s.stepText}>{step + 1} / {FLOW.length}</Text>
+            </View>
+          ) : null}
+          {payNote ? (
+            <View>
+              <Note kind="warn">{t(lang, payNote === 'checking' ? 'pay.checking' : 'pay.pending')}</Note>
+              {payNote === 'pending' ? <Btn kind="ghost" label={t(lang, 'pay.checkAgain')} onPress={checkAgain} /> : null}
             </View>
           ) : null}
           <Screen lang={lang} d={draft} set={set} go={go} reset={reset} />

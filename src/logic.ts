@@ -32,6 +32,11 @@ export type Draft = {
   courtCityZip: string;
   /** Code sections from the decision, for TR-220 item 3. */
   violations: string;
+  /** Made on this device when the user starts to pay. Together they identify the purchase on the server. */
+  ticketId: string;
+  ticketSecret: string;
+  /** The statement as the user wrote it, kept for the side-by-side check after translation. */
+  statementOriginal: string | null;
   paid: boolean;
   statement: string | null;
   tracking: string;
@@ -58,6 +63,9 @@ export const emptyDraft = (): Draft => ({
   courtStreet: '',
   courtCityZip: '',
   violations: '',
+  ticketId: '',
+  ticketSecret: '',
+  statementOriginal: null,
   paid: false,
   statement: null,
   tracking: '',

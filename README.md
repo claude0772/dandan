@@ -19,16 +19,24 @@ Working, front end only:
 - Draft kept in the browser (web only)
 - Court forms filled as PDF from the user's answers: TR-205 [New January 1, 1999] with MC-031 pages when the statement is long, and TR-220. Non-English text is refused, blanks the user did not fill stay blank, signature and date are left for the user.
 
+Server (Supabase project `dandan`, ref `gfmdaabezhiuvsxojzop`, region us-west-1):
+
+- `supabase/functions/api` – checkout (Stripe Checkout, $39.99), confirm, status, translate (Anthropic). No accounts: a ticket id plus a secret made on the device identify the purchase; only the secret's hash is stored.
+- `supabase/functions/stripe-webhook` – marks a ticket paid when Stripe reports the payment; signature checked.
+- `supabase/migrations/` – tables `tickets` and `stripe_events`, RLS on with no policies (service role only).
+- Secrets set in the Supabase dashboard, never in this repo: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`. Optional: `ALLOWED_ORIGINS` (comma-separated, default `https://ticket.inventharbor.com`), `ANTHROPIC_MODEL`.
+- The app uses the server only when built with `EXPO_PUBLIC_API_URL=https://gfmdaabezhiuvsxojzop.supabase.co/functions/v1/api`. Without it, payment is simulated and a "Preview build" badge shows.
+
+Checked so far: both functions answer as expected with no keys set (status, rejected return URL, "not configured"). A real Stripe test payment and a real translation have not been run yet.
+
 Not built yet:
 
-- Payment (currently simulated). Web: Stripe Checkout. iOS: in-app purchase.
-- Backend (Supabase): accounts, credits, stored drafts, reminder emails
-- Ticket photo reading, photo evidence, intersection diagram tool
-- Translation of Chinese/Spanish answers into English with a side-by-side check
+- Hosting for the website and the DNS record for ticket.inventharbor.com
+- iOS: in-app purchase, saving the PDF through the share sheet, random ids on native (needs `expo-crypto`), EAS build and submission
 - The revised TR-205 that takes effect 2027-01-01 (not published by the courts as of 2026-12-13). `src/pdf.ts` needs a second field map for it.
-- Saving the PDF on iOS (share sheet). The web build downloads it.
-- Server-side check that a ticket is paid for before the form is made. Today the form is built in the browser.
-- Court rules for the five counties are in `src/data.ts` → `COURTS` (checked against each court's own website on 2026-12-13, source URL stored per county). Only Riverside publishes one mailing address for written-trial paperwork; the others depend on the courthouse on the ticket. Still to check per county: MyCitations online trial availability, courthouse address list.
+- Making the form on the server after checking payment. Today the form is built in the browser, so the paywall can be bypassed by someone who edits the page's code.
+- Getting a purchase back on another device (the purchase lives in this browser's storage). The buyer's email is stored from Stripe for this.
+- Refund requests (web trial), reminder emails, ticket photo reading, photo evidence, intersection diagram tool
 - Public pages for SEO (court pages, violation guides), trust pages (about, refund, disclaimer, terms, privacy)
 - Outcome reporting
 
@@ -39,6 +47,7 @@ Not built yet:
 - `src/data.ts` – counties, court facts, questionnaires, grounds, price
 - `src/logic.ts` – eligibility check, dates, statement builder
 - `src/ui.tsx` – shared components and colours
+- `src/api.ts` – calls to the server; `hasBackend` is false in preview builds
 - `src/pdf.ts` – fills the court forms (pdf-lib); `src/forms.generated.ts` holds the forms as base64
 - `assets/forms/official/` – forms exactly as downloaded from courts.ca.gov; `assets/forms/` – same forms with the edit lock removed so the blanks can be filled (form text unchanged)
 - `metro.config.js` – points `tslib` at its plain ES build; without it the web bundle fails at startup

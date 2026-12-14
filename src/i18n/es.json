@@ -218,5 +218,19 @@
   "ekind.insurance": "Documento de seguro",
   "ekind.other": "Otro",
   "list.violations": "Infracciones para las que pide un juicio nuevo",
-  "list.violationsHint": "Copie los artículos del código que aparecen en la decisión, por ejemplo VC 22350."
+  "list.violationsHint": "Copie los artículos del código que aparecen en la decisión, por ejemplo VC 22350.",
+  "pay.buttonReal": "Pagar $39.99",
+  "pay.secure": "Usted paga en la página segura de Stripe. DanDan nunca ve el número de su tarjeta.",
+  "pay.error": "No se pudo abrir la página de pago. No se le ha cobrado. Inténtelo de nuevo.",
+  "pay.checking": "Confirmando su pago…",
+  "pay.pending": "Su pago aún no está confirmado. Si ya lo completó, espere un momento y revise de nuevo. No se le cobrará dos veces.",
+  "pay.checkAgain": "Revisar de nuevo",
+  "pay.iosSoon": "El pago en iPhone usa la compra dentro de la app de Apple y llega con la versión del App Store.",
+  "pay.noGuarantee": "DanDan prepara sus documentos. No garantiza ningún resultado en el tribunal.",
+  "tr.need": "Los documentos del tribunal deben estar en inglés. Parte de su declaración está en otro idioma.",
+  "tr.button": "Traducir mi declaración al inglés",
+  "tr.original": "Lo que usted escribió",
+  "tr.check": "Compare el inglés de arriba con lo que usted escribió. La traducción no debe agregar ni cambiar ningún hecho. Corrija lo que no coincida antes de descargar el formulario.",
+  "tr.error": "La traducción no funcionó. Inténtelo de nuevo o escriba el inglés usted mismo.",
+  "tr.limit": "Esta multa ya usó todas sus traducciones. Edite el texto en inglés directamente."
 }

@@ -218,5 +218,19 @@
   "ekind.insurance": "保险文档",
   "ekind.other": "其他",
   "list.violations": "你要求重审的违规项目",
-  "list.violationsHint": "照判决通知上的法条抄，例如 VC 22350。"
+  "list.violationsHint": "照判决通知上的法条抄，例如 VC 22350。",
+  "pay.buttonReal": "付款 $39.99",
+  "pay.secure": "付款在 Stripe 的安全页面进行，单单看不到你的卡号。",
+  "pay.error": "付款页面打不开，没有扣款。请再试一次。",
+  "pay.checking": "正在确认你的付款…",
+  "pay.pending": "还没确认到你的付款。如果你已经付完，请稍等一下再查一次。不会重复扣款。",
+  "pay.checkAgain": "再查一次",
+  "pay.iosSoon": "iPhone 上的付款走 Apple 内购，会跟 App Store 版本一起推出。",
+  "pay.noGuarantee": "单单帮你准备文档，不保证法院的任何结果。",
+  "tr.need": "法院文档必须是英文。你的陈述里有一部分是其他语言。",
+  "tr.button": "把我的陈述翻成英文",
+  "tr.original": "你原本写的",
+  "tr.check": "请把上面的英文跟你原本写的对照一遍。翻译不能增加或改变任何事实。有不对的地方，先改好再下载表格。",
+  "tr.error": "翻译没有成功。请再试一次，或自己输入英文。",
+  "tr.limit": "这张罚单的翻译次数已经用完，请直接修改英文内容。"
 }
