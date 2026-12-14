@@ -52,11 +52,11 @@ const INFO_SECTIONS = ['about', 'notlaw', 'refund', 'privacy', 'terms', 'contact
 
 /** About, not-a-law-firm notice, refunds, privacy, terms and contact on one page. */
 export function Info({ lang, go }: ScreenProps) {
-  const vars = { operator: LEGAL.operator, email: LEGAL.email, price: money(PRICE), days: LEGAL.refundDays, until: formatDate(lang, new Date(LEGAL.refundUntil + 'T12:00:00')) };
+  const vars = { operator: LEGAL.operator, email: LEGAL.email, price: money(PRICE) };
   return (
     <View>
       <H1>{t(lang, 'info.title')}</H1>
-      {!LEGAL.published ? <Note kind="warn">{t(lang, 'info.draft')}</Note> : null}
+      {!hasBackend ? <Note>{t(lang, 'info.draft')}</Note> : null}
       {INFO_SECTIONS.map((sec) => (
         <Card key={sec}>
           <H2>{t(lang, `info.${sec}.h` as Key)}</H2>

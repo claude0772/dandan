@@ -4,7 +4,7 @@
 // JWT verification is off for this function because it does its own check with the ticket secret.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const PRICE_CENTS = 3999;
+const PRICE_CENTS = 2999;
 const MAX_TRANSLATIONS = 8;
 const MAX_TEXT = 8000;
 const ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://ticket.inventharbor.com').split(',').map((s) => s.trim()).filter(Boolean);

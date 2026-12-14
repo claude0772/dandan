@@ -1,6 +1,6 @@
 import type { Key } from './i18n';
 
-export const PRICE = 39.99;
+export const PRICE = 29.99;
 
 export type County = 'la' | 'orange' | 'sb' | 'riverside' | 'sd' | 'otherCA' | 'notCA';
 export type TicketType = 'speeding' | 'redlight' | 'stopsign' | 'phone' | 'carpool' | 'other';
@@ -174,15 +174,11 @@ export const DEFENSES: { id: string; label: Key; en: string }[] = [
 
 /**
  * Who runs the service and the refund terms, shown on the information page (terms, privacy, refunds).
- * These are PROPOSALS until the owner confirms them. While `published` is false the page is linked only in
- * preview builds, never on the live site. Do not set `published` without the owner's confirmation of every value.
+ * Confirmed by the owner on 2026-12-14: operator name, contact email, price $29.99, and no refund based on the
+ * court's decision. While `published` is false the page is linked only in preview builds.
  */
 export const LEGAL = {
-  published: false,
+  published: true,
   operator: 'Kevin Yang',
   email: 'kevin@inventharbor.com',
-  /** Last purchase date covered by the launch refund offer (website purchases only). */
-  refundUntil: '2027-03-31',
-  /** Days after the court mails its decision to ask for the refund. */
-  refundDays: 30,
 };

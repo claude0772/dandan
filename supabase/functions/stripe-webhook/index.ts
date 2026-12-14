@@ -3,7 +3,7 @@
 // JWT verification is off because Stripe cannot send one. The Stripe signature is verified instead.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const PRICE_CENTS = 3999;
+const PRICE_CENTS = 2999;
 const TOLERANCE_SECONDS = 300;
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 

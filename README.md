@@ -21,7 +21,7 @@ Working, front end only:
 
 Server (Supabase project `dandan`, ref `gfmdaabezhiuvsxojzop`, region us-west-1):
 
-- `supabase/functions/api` – checkout (Stripe Checkout, $39.99), confirm, status, translate (Anthropic). No accounts: a ticket id plus a secret made on the device identify the purchase; only the secret's hash is stored.
+- `supabase/functions/api` – checkout (Stripe Checkout, $29.99), confirm, status, translate (Anthropic). No accounts: a ticket id plus a secret made on the device identify the purchase; only the secret's hash is stored.
 - `supabase/functions/form` – makes TR-205 (+ MC-031) and TR-220 after checking the ticket is paid; answers are used once and not stored. `fill.ts` is the form-filling code, also run by `scripts/test-pdf.mts`. It fetches the blank forms from `https://ticket.inventharbor.com/forms/` and refuses a file whose SHA-256 does not match the list in `index.ts` (update that list when a form in `public/forms/` changes). Limit: 30 forms per ticket.
 - `supabase/functions/stripe-webhook` – marks a ticket paid when Stripe reports the payment; signature checked.
 - `supabase/migrations/` – tables `tickets` and `stripe_events`, RLS on with no policies (service role only).
