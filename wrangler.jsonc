@@ -1,0 +1,11 @@
+// Cloudflare Workers, static assets only: serves the Expo web export in dist/.
+// Build command:  npm run build:web
+// Deploy command: npx wrangler deploy
+{
+  "name": "dandan",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

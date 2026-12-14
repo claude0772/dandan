@@ -25,7 +25,9 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "build:web": "EXPO_PUBLIC_API_URL=https://gfmdaabezhiuvsxojzop.supabase.co/functions/v1/api expo export --platform web",
+    "build:preview": "expo export --platform web && node scripts/make-preview.mjs"
   },
   "private": true
 }
