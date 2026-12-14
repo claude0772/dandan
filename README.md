@@ -1,0 +1,68 @@
+# DanDan – Traffic Ticket Helper（單單）
+
+Self-help tool for contesting a California traffic ticket by Trial by Written Declaration.
+One codebase (Expo SDK 58, React Native + web) for the iOS app and the website at ticket.inventharbor.com.
+
+Spec: https://claude.ai/artifact/DmgaHkAEwkJCeoJF1rMTxb
+
+## Status (2026-12-13)
+
+Working, front end only:
+
+- Four languages: English, 繁體中文, 简体中文, Español
+- Free ticket check with the blocking rules (not California, misdemeanor/DUI, parking, past due, mandatory appearance)
+- Pay-or-contest cost comparison
+- Facts questionnaire for five ticket types plus a general one
+- Grounds checklist, traffic school question, evidence list
+- English statement built only from the user's own answers, editable
+- Mailing checklist, envelope cover, new-trial deadline (decision mailing date + 20 calendar days)
+- Draft kept in the browser (web only)
+- Court forms filled as PDF from the user's answers: TR-205 [New January 1, 1999] with MC-031 pages when the statement is long, and TR-220. Non-English text is refused, blanks the user did not fill stay blank, signature and date are left for the user.
+
+Not built yet:
+
+- Payment (currently simulated). Web: Stripe Checkout. iOS: in-app purchase.
+- Backend (Supabase): accounts, credits, stored drafts, reminder emails
+- Ticket photo reading, photo evidence, intersection diagram tool
+- Translation of Chinese/Spanish answers into English with a side-by-side check
+- The revised TR-205 that takes effect 2027-01-01 (not published by the courts as of 2026-12-13). `src/pdf.ts` needs a second field map for it.
+- Saving the PDF on iOS (share sheet). The web build downloads it.
+- Server-side check that a ticket is paid for before the form is made. Today the form is built in the browser.
+- Court rules for the five counties are in `src/data.ts` → `COURTS` (checked against each court's own website on 2026-12-13, source URL stored per county). Only Riverside publishes one mailing address for written-trial paperwork; the others depend on the courthouse on the ticket. Still to check per county: MyCitations online trial availability, courthouse address list.
+- Public pages for SEO (court pages, violation guides), trust pages (about, refund, disclaimer, terms, privacy)
+- Outcome reporting
+
+## Layout
+
+- `App.tsx` – header, language switch, screen switching, draft storage
+- `src/screens.tsx` – every screen of the flow
+- `src/data.ts` – counties, court facts, questionnaires, grounds, price
+- `src/logic.ts` – eligibility check, dates, statement builder
+- `src/ui.tsx` – shared components and colours
+- `src/pdf.ts` – fills the court forms (pdf-lib); `src/forms.generated.ts` holds the forms as base64
+- `assets/forms/official/` – forms exactly as downloaded from courts.ca.gov; `assets/forms/` – same forms with the edit lock removed so the blanks can be filled (form text unchanged)
+- `metro.config.js` – points `tslib` at its plain ES build; without it the web bundle fails at startup
+- `src/i18n/` – `en.json`, `zhHant.json`, `es.json`; `zhHans.json` is generated
+- `scripts/gen-zh-hans.mjs` – regenerates Simplified Chinese and checks that all languages have the same keys
+- `scripts/make-preview.mjs` – turns `dist/` into `preview/` with relative paths
+
+## Commands
+
+```bash
+npm install
+npx tsc --noEmit                 # type-check
+node scripts/gen-zh-hans.mjs     # after editing zhHant.json
+npx expo start --web             # run locally in a browser
+npx expo export --platform web   # build the website into dist/
+node scripts/make-preview.mjs    # dist/ -> preview/
+node scripts/gen-forms.mjs       # after replacing a PDF in assets/forms/
+npx tsx scripts/test-pdf.mts out # fills sample forms into out/ and checks them
+```
+
+## Rules the product must keep
+
+- The statement only arranges what the user typed. Never add a fact.
+- The user ticks the grounds. The app never recommends one or rates the chances.
+- No "AI lawyer", no win rates, no "guaranteed dismissal". Refund wording: "you can ask for the service fee back", never a guarantee.
+- The app does not mail or file anything for the user.
+- The legal questions (legal document assistant registration, unauthorized practice of law) have not been reviewed by a lawyer.

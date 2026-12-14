@@ -1,13 +1,14 @@
 {
   "expo": {
-    "name": "dandan",
+    "name": "DanDan",
     "slug": "dandan",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.inventharbor.dandan"
     },
     "android": {
       "adaptiveIcon": {
@@ -19,7 +20,9 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro"
     }
   }
 }

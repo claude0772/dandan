@@ -1,20 +1,139 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { LANGS, t, type Lang } from './src/i18n';
+import { emptyDraft, type Draft } from './src/logic';
+import { Calc, Check, Checklist, Defenses, Disclosure, Evidence, Facts, FLOW, Home, Packet, Pay, Result, type ScreenId, type ScreenProps } from './src/screens';
+import { C } from './src/ui';
+
+const STORE_KEY = 'dandan.draft.v1';
+
+type Saved = { lang: Lang; screen: ScreenId; draft: Draft };
+
+/** Drafts are kept in the browser only (web). Native builds will use device storage in a later step. */
+function load(): Saved | null {
+  if (Platform.OS !== 'web') return null;
+  try {
+    const raw = globalThis.localStorage?.getItem(STORE_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as Saved;
+    return v && v.draft && v.lang && v.screen ? { ...v, draft: { ...emptyDraft(), ...v.draft } } : null;
+  } catch {
+    return null;
+  }
+}
+
+function save(v: Saved) {
+  if (Platform.OS !== 'web') return;
+  try {
+    globalThis.localStorage?.setItem(STORE_KEY, JSON.stringify(v));
+  } catch {
+    // Storage can be unavailable (private mode, embedded preview). The app still works without it.
+  }
+}
+
+function guessLang(): Lang {
+  const n = (typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en').toLowerCase();
+  if (n.startsWith('zh')) return /cn|sg|hans/.test(n) ? 'zh-Hans' : 'zh-Hant';
+  if (n.startsWith('es')) return 'es';
+  return 'en';
+}
+
+const SCREENS: Record<ScreenId, (p: ScreenProps) => React.JSX.Element> = {
+  home: Home,
+  calc: Calc,
+  check: Check,
+  result: Result,
+  disclosure: Disclosure,
+  facts: Facts,
+  defenses: Defenses,
+  evidence: Evidence,
+  pay: Pay,
+  packet: Packet,
+  list: Checklist,
+};
 
 export default function App() {
+  const initial = useRef(load()).current;
+  const [lang, setLang] = useState<Lang>(initial?.lang ?? guessLang());
+  const [screen, setScreen] = useState<ScreenId>(initial?.screen ?? 'home');
+  const [draft, setDraft] = useState<Draft>(initial?.draft ?? emptyDraft());
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  useEffect(() => save({ lang, screen, draft }), [lang, screen, draft]);
+
+  const go = (s: ScreenId) => {
+    setScreen(s);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  };
+  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
+  const reset = () => {
+    setDraft(emptyDraft());
+    go('home');
+  };
+
+  const step = FLOW.indexOf(screen);
+  const Screen = SCREENS[screen];
+  // Once the packet exists, Back stops at the packet so a paid draft is not rebuilt by accident.
+  const canGoBack = step > 0 && screen !== 'packet';
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaView style={s.root}>
+      <StatusBar style="dark" />
+      <ScrollView ref={scroll} contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled">
+        <View style={s.col}>
+          <View style={s.header}>
+            <Pressable accessibilityRole="link" onPress={() => go('home')} style={s.brand}>
+              <View style={s.logo}><Text style={s.logoText}>單</Text></View>
+              <View>
+                <Text style={s.name}>{t(lang, 'app.name')}</Text>
+                <Text style={s.tag}>{t(lang, 'app.tagline')}</Text>
+              </View>
+            </Pressable>
+            <View style={s.badge}><Text style={s.badgeText}>{t(lang, 'common.preview')}</Text></View>
+          </View>
+          <View style={s.langs} accessibilityLabel={t(lang, 'lang.label')}>
+            {LANGS.map((l) => (
+              <Pressable key={l.code} accessibilityRole="button" accessibilityState={{ selected: lang === l.code }} onPress={() => setLang(l.code)} style={[s.lang, lang === l.code && s.langOn]}>
+                <Text style={[s.langText, lang === l.code && { color: C.brandInk, fontWeight: '700' }]}>{l.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+          {step >= 0 ? (
+            <View style={s.steps}>
+              {canGoBack ? (
+                <Pressable accessibilityRole="button" onPress={() => go(FLOW[step - 1])}>
+                  <Text style={s.back}>‹ {t(lang, 'common.back')}</Text>
+                </Pressable>
+              ) : <View />}
+              <Text style={s.stepText}>{step + 1} / {FLOW.length}</Text>
+            </View>
+          ) : null}
+          <Screen lang={lang} d={draft} set={set} go={go} reset={reset} />
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: C.bg },
+  scroll: { paddingHorizontal: 18, paddingTop: 18, paddingBottom: 48, alignItems: 'center' },
+  col: { width: '100%', maxWidth: 560 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logo: { width: 44, height: 44, borderRadius: 13, backgroundColor: C.brand, alignItems: 'center', justifyContent: 'center' },
+  logoText: { fontSize: 24, fontWeight: '800', color: C.brandInk },
+  name: { fontSize: 18, fontWeight: '800', color: C.ink },
+  tag: { fontSize: 12, color: C.sub },
+  badge: { backgroundColor: C.warnBg, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10 },
+  badgeText: { fontSize: 12, color: C.warn, fontWeight: '700' },
+  langs: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 18 },
+  lang: { borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12, backgroundColor: '#FFFFFF' },
+  langOn: { backgroundColor: C.brand, borderColor: C.brand },
+  langText: { fontSize: 13, color: C.ink },
+  steps: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  back: { fontSize: 15, color: C.sub, fontWeight: '600' },
+  stepText: { fontSize: 13, color: C.sub },
 });
