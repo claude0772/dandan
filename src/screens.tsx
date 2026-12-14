@@ -140,8 +140,6 @@ export function Check({ lang, d, set, go }: ScreenProps) {
 }
 
 export function Result({ lang, d, set, go, reset }: ScreenProps) {
-  const [saved, setSaved] = useState(false);
-  const [email, setEmail] = useState(d.email);
   const c = d.check;
   const r = checkTicket(c);
   if (!r.ok) {
@@ -178,11 +176,6 @@ export function Result({ lang, d, set, go, reset }: ScreenProps) {
           <P dim>{t(lang, 'court.source', { date: formatDate(lang, new Date(known.checkedOn + 'T12:00:00')) })}</P>
         </Card>
       ) : <Note>{t(lang, 'result.otherCounty')}</Note>}
-      <Card>
-        <Field label={t(lang, 'result.email')} value={email} onChange={(v) => { setEmail(v); setSaved(false); }} placeholder={t(lang, 'result.emailPlaceholder')} />
-        <Btn kind="ghost" label={t(lang, 'result.emailSave')} disabled={!/^\S+@\S+\.\S+$/.test(email)} onPress={() => { set({ email }); setSaved(true); }} />
-        {saved ? <Note>{t(lang, 'result.emailSaved')}</Note> : null}
-      </Card>
       <Btn label={t(lang, 'common.continue')} onPress={() => go('disclosure')} />
     </View>
   );
