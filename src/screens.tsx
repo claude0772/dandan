@@ -310,6 +310,12 @@ export function Pay({ lang, d, set, go }: ScreenProps) {
   );
 }
 
+function formError(lang: Lang, code: string): string {
+  if (code.startsWith('unsupported:')) return t(lang, 'form.notEnglish', { chars: code.slice(12) });
+  const known: Record<string, Key> = { preview: 'form.previewOnly', unpaid: 'form.unpaid', limit: 'form.limit' };
+  return t(lang, known[code] ?? 'form.failed');
+}
+
 export function Packet({ lang, d, set, go }: ScreenProps) {
   const [msg, setMsg] = useState<{ kind: 'warn' | 'good'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -334,12 +340,11 @@ export function Packet({ lang, d, set, go }: ScreenProps) {
     if (Platform.OS !== 'web') return setMsg({ kind: 'warn', text: t(lang, 'form.nativeSoon') });
     setBusy(true);
     try {
-      const { bytes } = await buildTr205({ ...d, statement });
-      downloadPdf(bytes, 'DanDan-TR-205.pdf');
+      downloadPdf(await buildTr205({ ...d, statement }), 'DanDan-TR-205.pdf');
       setMsg({ kind: 'good', text: t(lang, d.evidence.some((e) => e.trim()) ? 'form.madeCount' : 'form.made') });
     } catch (e) {
       const m = e instanceof Error ? e.message : '';
-      setMsg({ kind: 'warn', text: m.startsWith('unsupported:') ? t(lang, 'form.notEnglish', { chars: m.slice(12) }) : t(lang, 'form.failed') });
+      setMsg({ kind: 'warn', text: formError(lang, m) });
     } finally {
       setBusy(false);
     }
@@ -436,7 +441,7 @@ export function Checklist({ lang, d, set, reset }: ScreenProps) {
               setMsg220(t(lang, 'form.made'));
             } catch (e) {
               const m = e instanceof Error ? e.message : '';
-              setMsg220(m.startsWith('unsupported:') ? t(lang, 'form.notEnglish', { chars: m.slice(12) }) : t(lang, 'form.failed'));
+              setMsg220(formError(lang, m));
             }
           }}
         />

@@ -233,5 +233,8 @@
   "tr.error": "La traducción no funcionó. Inténtelo de nuevo o escriba el inglés usted mismo.",
   "tr.limit": "Esta multa ya usó todas sus traducciones. Edite el texto en inglés directamente.",
   "tr.writeEnglish": "Parte de su declaración no está en inglés. Los documentos del tribunal deben estar en inglés; vuelva a escribir esas partes en inglés en el cuadro de arriba, sin cambiar los hechos.",
-  "facts.english": "Escriba sus respuestas en inglés. El tribunal solo acepta documentos en inglés y, en esta versión, DanDan no traduce por usted."
+  "facts.english": "Escriba sus respuestas en inglés. El tribunal solo acepta documentos en inglés y, en esta versión, DanDan no traduce por usted.",
+  "form.previewOnly": "Esta vista previa no puede crear el formulario del tribunal. El formulario se crea en el sitio real después del pago.",
+  "form.unpaid": "No encontramos un pago para esta multa en este dispositivo. Si ya pagó, abra el sitio en el mismo navegador donde pagó.",
+  "form.limit": "Esta multa alcanzó el límite de formularios. Contáctenos si necesita otra copia."
 }

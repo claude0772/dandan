@@ -2,7 +2,12 @@
 import fs from 'node:fs';
 import { PDFDocument } from 'pdf-lib';
 import { buildStatement, emptyDraft, type Draft } from '../src/logic';
-import { buildTr205, buildTr220, unsupportedChars } from '../src/pdf';
+import { buildTr205 as fill205, buildTr220 as fill220, unsupportedChars, type FormInput } from '../supabase/functions/form/fill.ts';
+
+const blank = Object.fromEntries(['tr205', 'mc031', 'tr220'].map((n) => [n, new Uint8Array(fs.readFileSync(`public/forms/${n}.pdf`))])) as Record<'tr205' | 'mc031' | 'tr220', Uint8Array>;
+const input = (d: Draft): FormInput => ({ county: d.check.county ?? '', citation: d.check.citation, statement: d.statement ?? '', fullName: d.fullName, mailAddr: d.mailAddr, caseNumber: d.caseNumber, courtBranch: d.courtBranch, courtStreet: d.courtStreet, courtCityZip: d.courtCityZip, evidence: d.evidence, evidenceKinds: d.evidenceKinds, violations: d.violations, decisionMailed: d.decisionMailed });
+const buildTr205 = async (d: Draft) => { const bytes = await fill205(input(d), blank); return { bytes, attachedPages: (await PDFDocument.load(bytes)).getPageCount() - 2 }; };
+const buildTr220 = (d: Draft) => fill220(input(d), blank);
 
 const out = process.argv[2] ?? '/tmp/dandan-pdf';
 fs.mkdirSync(out, { recursive: true });

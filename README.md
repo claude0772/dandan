@@ -17,11 +17,12 @@ Working, front end only:
 - English statement built only from the user's own answers, editable
 - Mailing checklist, envelope cover, new-trial deadline (decision mailing date + 20 calendar days)
 - Draft kept in the browser (web only)
-- Court forms filled as PDF from the user's answers: TR-205 [New January 1, 1999] with MC-031 pages when the statement is long, and TR-220. Non-English text is refused, blanks the user did not fill stay blank, signature and date are left for the user.
+- Court forms filled as PDF on the server from the user's answers: TR-205 [New January 1, 1999] with MC-031 pages when the statement is long, and TR-220. Non-English text is refused, blanks the user did not fill stay blank, signature and date are left for the user.
 
 Server (Supabase project `dandan`, ref `gfmdaabezhiuvsxojzop`, region us-west-1):
 
 - `supabase/functions/api` – checkout (Stripe Checkout, $39.99), confirm, status, translate (Anthropic). No accounts: a ticket id plus a secret made on the device identify the purchase; only the secret's hash is stored.
+- `supabase/functions/form` – makes TR-205 (+ MC-031) and TR-220 after checking the ticket is paid; answers are used once and not stored. `fill.ts` is the form-filling code, also run by `scripts/test-pdf.mts`. It fetches the blank forms from `https://ticket.inventharbor.com/forms/` and refuses a file whose SHA-256 does not match the list in `index.ts` (update that list when a form in `public/forms/` changes). Limit: 30 forms per ticket.
 - `supabase/functions/stripe-webhook` – marks a ticket paid when Stripe reports the payment; signature checked.
 - `supabase/migrations/` – tables `tickets` and `stripe_events`, RLS on with no policies (service role only).
 - Secrets set in the Supabase dashboard, never in this repo: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`. Optional: `ALLOWED_ORIGINS` (comma-separated, default `https://ticket.inventharbor.com`), `ANTHROPIC_MODEL`.
@@ -36,7 +37,6 @@ Not built yet:
 - Hosting for the website and the DNS record for ticket.inventharbor.com
 - iOS: in-app purchase, saving the PDF through the share sheet, random ids on native (needs `expo-crypto`), EAS build and submission
 - The revised TR-205 that takes effect 2027-01-01 (not published by the courts as of 2026-12-13). `src/pdf.ts` needs a second field map for it.
-- Making the form on the server after checking payment. Today the form is built in the browser, so the paywall can be bypassed by someone who edits the page's code.
 - Getting a purchase back on another device (the purchase lives in this browser's storage). The buyer's email is stored from Stripe for this.
 - Refund requests (web trial), reminder emails, ticket photo reading, photo evidence, intersection diagram tool
 - Public pages for SEO (court pages, violation guides), trust pages (about, refund, disclaimer, terms, privacy)
@@ -50,9 +50,8 @@ Not built yet:
 - `src/logic.ts` – eligibility check, dates, statement builder
 - `src/ui.tsx` – shared components and colours
 - `src/api.ts` – calls to the server; `hasBackend` is false in preview builds
-- `src/pdf.ts` – fills the court forms (pdf-lib); `src/forms.generated.ts` holds the forms as base64
-- `assets/forms/official/` – forms exactly as downloaded from courts.ca.gov; `assets/forms/` – same forms with the edit lock removed so the blanks can be filled (form text unchanged)
-- `metro.config.js` – points `tslib` at its plain ES build; without it the web bundle fails at startup
+- `src/pdf.ts` – asks the server for the filled form and saves it; no blank forms or filling code in the app
+- `assets/forms/official/` – forms exactly as downloaded from courts.ca.gov; `public/forms/` – same forms with the edit lock removed so the blanks can be filled (form text unchanged), served by the website for the server to fetch
 - `src/i18n/` – `en.json`, `zhHant.json`, `es.json`; `zhHans.json` is generated
 - `scripts/gen-zh-hans.mjs` – regenerates Simplified Chinese and checks that all languages have the same keys
 - `scripts/make-preview.mjs` – turns `dist/` into `preview/` with relative paths
@@ -66,7 +65,6 @@ node scripts/gen-zh-hans.mjs     # after editing zhHant.json
 npx expo start --web             # run locally in a browser
 npx expo export --platform web   # build the website into dist/
 node scripts/make-preview.mjs    # dist/ -> preview/
-node scripts/gen-forms.mjs       # after replacing a PDF in assets/forms/
 npx tsx scripts/test-pdf.mts out # fills sample forms into out/ and checks them
 ```
 
