@@ -27,6 +27,8 @@ Server (Supabase project `dandan`, ref `gfmdaabezhiuvsxojzop`, region us-west-1)
 - Secrets set in the Supabase dashboard, never in this repo: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`. Optional: `ALLOWED_ORIGINS` (comma-separated, default `https://ticket.inventharbor.com`), `ANTHROPIC_MODEL`.
 - The app uses the server only when built with `EXPO_PUBLIC_API_URL=https://gfmdaabezhiuvsxojzop.supabase.co/functions/v1/api`. Without it, payment is simulated and a "Preview build" badge shows.
 
+Automatic translation is switched off in the app (`translationEnabled` in `src/api.ts`, decision of 2026-12-14): users write in English and the form refuses other text. The `translate` server action stays deployed but unused.
+
 Checked so far: both functions answer as expected with no keys set (status, rejected return URL, "not configured"). A real Stripe test payment and a real translation have not been run yet.
 
 Not built yet:

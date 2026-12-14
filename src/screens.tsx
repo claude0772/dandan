@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 
-import { hasBackend, newTicketId, newTicketSecret, startCheckout, translateStatement, ApiError } from './api';
+import { hasBackend, translationEnabled, newTicketId, newTicketSecret, startCheckout, translateStatement, ApiError } from './api';
 import { EVIDENCE_KINDS, buildTr205, buildTr220, downloadPdf, unsupportedChars, type EvidenceKind } from './pdf';
 import { COUNTIES, COURTS, DEFENSES, LEVELS, PRICE, QUESTIONS, TYPES, type County, type Level, type TicketType, type YesNo } from './data';
 import { formatDate, t, type Key, type Lang } from './i18n';
@@ -217,6 +217,7 @@ export function Facts({ lang, d, set, go }: ScreenProps) {
           />
         ),
       )}
+      <Note>{t(lang, 'facts.english')}</Note>
       <Field label={t(lang, 'facts.story')} hint={t(lang, 'facts.storyHint')} value={d.story} onChange={(story) => set({ story })} multiline />
       {error ? <Note kind="bad">{t(lang, 'facts.needStory')}</Note> : null}
       <Btn label={t(lang, 'common.continue')} onPress={next} />
@@ -347,8 +348,8 @@ export function Packet({ lang, d, set, go }: ScreenProps) {
     <View>
       <H1>{t(lang, 'packet.title')}</H1>
       <Field label={t(lang, 'packet.statement')} value={d.statement ?? buildStatement(d)} onChange={(statement) => set({ statement })} multiline />
-      {!hasBackend ? <Note>{t(lang, 'packet.translateNote')}</Note> : null}
-      {hasBackend && needsEnglish ? (
+      {needsEnglish && !(hasBackend && translationEnabled) ? <Note kind="warn">{t(lang, 'tr.writeEnglish')}</Note> : null}
+      {hasBackend && translationEnabled && needsEnglish ? (
         <Card>
           <P>{t(lang, 'tr.need')}</P>
           <Btn label={t(lang, 'tr.button')} disabled={trBusy} onPress={doTranslate} />

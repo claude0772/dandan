@@ -147,7 +147,6 @@
   "packet.c3": "Evidence pages, labelled Exhibit A, B, C",
   "packet.c4": "Mailing checklist and an envelope cover page",
   "packet.c5": "Form TR-220 prepared in case you want a new trial",
-  "packet.translateNote": "Answers typed in Chinese or Spanish appear as you wrote them for now. English translation with a side-by-side check is added when the server is connected.",
   "packet.toChecklist": "Go to the mailing checklist",
   "list.title": "Giving it to the court",
   "list.1": "Sign and date TR-205.",
@@ -232,5 +231,7 @@
   "tr.original": "What you wrote",
   "tr.check": "Compare the English above with what you wrote. The translation must not add or change any fact. Fix anything that is off before you download the form.",
   "tr.error": "The translation did not work. Please try again, or type the English yourself.",
-  "tr.limit": "This ticket has used all of its translations. Please edit the English text directly."
+  "tr.limit": "This ticket has used all of its translations. Please edit the English text directly.",
+  "tr.writeEnglish": "Part of your statement is not in English. Court papers must be in English, so please rewrite those parts in English in the box above. Keep the facts exactly the same.",
+  "facts.english": "Please write your answers in English. The court only accepts papers in English, and DanDan does not translate for you in this version."
 }

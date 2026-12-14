@@ -147,7 +147,6 @@
   "packet.c3": "Páginas de pruebas, marcadas Exhibit A, B, C",
   "packet.c4": "Lista de envío y carátula para el sobre",
   "packet.c5": "Formulario TR-220 preparado por si quiere un nuevo juicio",
-  "packet.translateNote": "Por ahora las respuestas en español o chino aparecen como usted las escribió. La traducción al inglés con revisión lado a lado se agrega cuando el servidor esté conectado.",
   "packet.toChecklist": "Ir a la lista de envío",
   "list.title": "Entrega al tribunal",
   "list.1": "Firme y feche el TR-205.",
@@ -232,5 +231,7 @@
   "tr.original": "Lo que usted escribió",
   "tr.check": "Compare el inglés de arriba con lo que usted escribió. La traducción no debe agregar ni cambiar ningún hecho. Corrija lo que no coincida antes de descargar el formulario.",
   "tr.error": "La traducción no funcionó. Inténtelo de nuevo o escriba el inglés usted mismo.",
-  "tr.limit": "Esta multa ya usó todas sus traducciones. Edite el texto en inglés directamente."
+  "tr.limit": "Esta multa ya usó todas sus traducciones. Edite el texto en inglés directamente.",
+  "tr.writeEnglish": "Parte de su declaración no está en inglés. Los documentos del tribunal deben estar en inglés; vuelva a escribir esas partes en inglés en el cuadro de arriba, sin cambiar los hechos.",
+  "facts.english": "Escriba sus respuestas en inglés. El tribunal solo acepta documentos en inglés y, en esta versión, DanDan no traduce por usted."
 }

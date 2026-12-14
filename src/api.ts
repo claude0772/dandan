@@ -7,6 +7,8 @@ import type { Lang } from './i18n';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
 export const hasBackend = API_URL !== '';
+/** Automatic translation is off for this version (2026-12-14): users write their statement in English. The server action is still deployed; turning this on also needs ANTHROPIC_API_KEY with credit. */
+export const translationEnabled: boolean = false;
 
 export class ApiError extends Error {
   code: string;
