@@ -3,12 +3,12 @@ import { Platform, View } from 'react-native';
 
 import { hasBackend, translationEnabled, newTicketId, newTicketSecret, startCheckout, translateStatement, ApiError } from './api';
 import { EVIDENCE_KINDS, buildTr205, buildTr220, downloadPdf, unsupportedChars, type EvidenceKind } from './pdf';
-import { COUNTIES, COURTS, DEFENSES, LEVELS, PRICE, QUESTIONS, TYPES, type County, type Level, type TicketType, type YesNo } from './data';
+import { LEGAL, COUNTIES, COURTS, DEFENSES, LEVELS, PRICE, QUESTIONS, TYPES, type County, type Level, type TicketType, type YesNo } from './data';
 import { formatDate, t, type Key, type Lang } from './i18n';
 import { NEW_TRIAL_DAYS, addDays, buildStatement, checkTicket, daysUntil, money, parseDate, parseMoney, type Draft } from './logic';
 import { Btn, Card, Choice, Field, H1, H2, Note, P, Row, Tick } from './ui';
 
-export type ScreenId = 'home' | 'calc' | 'check' | 'result' | 'disclosure' | 'facts' | 'defenses' | 'evidence' | 'pay' | 'packet' | 'list';
+export type ScreenId = 'home' | 'info' | 'calc' | 'check' | 'result' | 'disclosure' | 'facts' | 'defenses' | 'evidence' | 'pay' | 'packet' | 'list';
 
 /** Order of the paid flow, used for the step counter and the Back button. */
 export const FLOW: ScreenId[] = ['check', 'result', 'disclosure', 'facts', 'defenses', 'evidence', 'pay', 'packet', 'list'];
@@ -44,6 +44,26 @@ export function Home({ lang, go }: ScreenProps) {
         <P>3. {t(lang, 'home.how3')}</P>
       </Card>
       <Note>{t(lang, 'home.notLawFirm')}</Note>
+    </View>
+  );
+}
+
+const INFO_SECTIONS = ['about', 'notlaw', 'refund', 'privacy', 'terms', 'contact'] as const;
+
+/** About, not-a-law-firm notice, refunds, privacy, terms and contact on one page. */
+export function Info({ lang, go }: ScreenProps) {
+  const vars = { operator: LEGAL.operator, email: LEGAL.email, price: money(PRICE), days: LEGAL.refundDays, until: formatDate(lang, new Date(LEGAL.refundUntil + 'T12:00:00')) };
+  return (
+    <View>
+      <H1>{t(lang, 'info.title')}</H1>
+      {!LEGAL.published ? <Note kind="warn">{t(lang, 'info.draft')}</Note> : null}
+      {INFO_SECTIONS.map((sec) => (
+        <Card key={sec}>
+          <H2>{t(lang, `info.${sec}.h` as Key)}</H2>
+          {t(lang, `info.${sec}.b` as Key, vars).split('\n').map((para, i) => <P key={i}>{para}</P>)}
+        </Card>
+      ))}
+      <Btn kind="ghost" label={t(lang, 'common.back')} onPress={() => go('home')} />
     </View>
   );
 }

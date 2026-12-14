@@ -2,10 +2,11 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { LEGAL } from './src/data';
 import { LANGS, t, type Lang } from './src/i18n';
 import { confirmPayment, hasBackend, ticketStatus } from './src/api';
 import { buildStatement, emptyDraft, type Draft } from './src/logic';
-import { Calc, Check, Checklist, Defenses, Disclosure, Evidence, Facts, FLOW, Home, Packet, Pay, Result, type ScreenId, type ScreenProps } from './src/screens';
+import { Info, Calc, Check, Checklist, Defenses, Disclosure, Evidence, Facts, FLOW, Home, Packet, Pay, Result, type ScreenId, type ScreenProps } from './src/screens';
 import { Btn, C, Note } from './src/ui';
 
 const STORE_KEY = 'dandan.draft.v1';
@@ -53,6 +54,7 @@ const SCREENS: Record<ScreenId, (p: ScreenProps) => React.JSX.Element> = {
   pay: Pay,
   packet: Packet,
   list: Checklist,
+  info: Info,
 };
 
 export default function App() {
@@ -147,6 +149,11 @@ export default function App() {
             </View>
           ) : null}
           <Screen lang={lang} d={draft} set={set} go={go} reset={reset} />
+          {screen === 'home' && (LEGAL.published || !hasBackend) ? (
+            <Pressable accessibilityRole="link" onPress={() => go('info')} style={{ paddingVertical: 16 }}>
+              <Text style={{ color: C.ink, textDecorationLine: 'underline', textAlign: 'center' }}>{t(lang, 'info.link')}</Text>
+            </Pressable>
+          ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>

@@ -171,3 +171,18 @@ export const DEFENSES: { id: string; label: Key; en: string }[] = [
   { id: 'notOwner', label: 'defense.notOwner', en: 'I do not own the vehicle.' },
   { id: 'other', label: 'defense.other', en: 'Other grounds, explained in this statement.' },
 ];
+
+/**
+ * Who runs the service and the refund terms, shown on the information page (terms, privacy, refunds).
+ * These are PROPOSALS until the owner confirms them. While `published` is false the page is linked only in
+ * preview builds, never on the live site. Do not set `published` without the owner's confirmation of every value.
+ */
+export const LEGAL = {
+  published: false,
+  operator: 'Kevin Yang',
+  email: 'kevin@inventharbor.com',
+  /** Last purchase date covered by the launch refund offer (website purchases only). */
+  refundUntil: '2027-03-31',
+  /** Days after the court mails its decision to ask for the refund. */
+  refundDays: 30,
+};
