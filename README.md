@@ -42,6 +42,12 @@ Not built yet:
 - Public pages for SEO (court pages, violation guides), trust pages (about, refund, disclaimer, terms, privacy)
 - Outcome reporting
 
+## First-launch intro (iOS and Android, added 2026-12-14)
+
+The first time the app is opened it plays the intro film: `src/Intro.native.tsx` loads https://inventharbor.com/apps/dandan/?app=1&lang=<lang> in a WebView (`react-native-webview`). It ends when the page's Start button is pressed (the page posts `intro-done`), on Skip, or by itself if the page has not loaded in 6 seconds or fails (offline). `dandan.introSeen.v1` in AsyncStorage records that it was shown. The website has no intro: `src/Intro.tsx` renders nothing. The page itself is built in the InventHarbor site repo (`tools/apps/`).
+
+Checked: type-check, lint, web export, iOS JS export. Not yet run on a device.
+
 ## Layout
 
 - `App.tsx` – header, language switch, screen switching, draft storage

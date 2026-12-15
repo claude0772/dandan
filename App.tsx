@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { LEGAL } from './src/data';
+import { Intro } from './src/Intro';
 import { loadStored, saveStored } from './src/storage';
 import { LANGS, t, type Lang } from './src/i18n';
 import { confirmPayment, hasBackend, ticketStatus } from './src/api';
@@ -11,6 +12,8 @@ import { Info, Calc, Check, Checklist, Defenses, Disclosure, Evidence, Facts, FL
 import { Btn, C, Note } from './src/ui';
 
 const STORE_KEY = 'dandan.draft.v1';
+/** Set once the first-launch intro has been seen or skipped (iOS and Android only). */
+const INTRO_KEY = 'dandan.introSeen.v1';
 
 type Saved = { lang: Lang; screen: ScreenId; draft: Draft };
 
@@ -75,15 +78,18 @@ export default function App() {
   // Web reads its saved draft synchronously above. Native storage is asynchronous, so it is read once here,
   // and nothing is written until that read has finished (otherwise an empty draft could overwrite a saved one).
   const [hydrated, setHydrated] = useState(Platform.OS === 'web');
+  // First launch on iOS/Android plays the intro once. 'wait' is the moment before storage has answered.
+  const [intro, setIntro] = useState<'wait' | 'show' | 'done'>(Platform.OS === 'web' ? 'done' : 'wait');
   useEffect(() => {
     if (Platform.OS === 'web') return;
-    loadStored(STORE_KEY).then((raw) => {
+    Promise.all([loadStored(STORE_KEY), loadStored(INTRO_KEY)]).then(([raw, seen]) => {
       const v = parseSaved(raw);
       if (v) {
         setLang(v.lang);
         setScreen(v.screen);
         setDraft(v.draft);
       }
+      setIntro(seen ? 'done' : 'show');
       setHydrated(true);
     });
   }, []);
@@ -136,6 +142,23 @@ export default function App() {
   const Screen = SCREENS[screen];
   // Once the packet exists, Back stops at the packet so a paid draft is not rebuilt by accident.
   const canGoBack = step > 0 && screen !== 'packet';
+
+  if (intro !== 'done') {
+    return (
+      <SafeAreaView style={s.root}>
+        <StatusBar style="dark" />
+        {intro === 'show' ? (
+          <Intro
+            lang={lang}
+            onDone={() => {
+              setIntro('done');
+              void saveStored(INTRO_KEY, '1');
+            }}
+          />
+        ) : null}
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView style={s.root}>
