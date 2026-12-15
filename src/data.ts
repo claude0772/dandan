@@ -1,6 +1,12 @@
+import { Platform } from 'react-native';
 import type { Key } from './i18n';
 
-export const PRICE = 29.99;
+/** Card payment through Stripe (the website, and the web-payment button in the iPhone app). Must match PRICE_CENTS on the server. */
+export const WEB_PRICE = 27.59;
+/** Apple in-app purchase, set in App Store Connect. The app shows the store's own price string when it has one. */
+export const APPLE_PRICE = 29.99;
+/** The price quoted in the text: the card price on the website, the App Store price in the app. */
+export const PRICE = Platform.OS === 'web' ? WEB_PRICE : APPLE_PRICE;
 
 export type County = 'la' | 'orange' | 'sb' | 'riverside' | 'sd' | 'otherCA' | 'notCA';
 export type TicketType = 'speeding' | 'redlight' | 'stopsign' | 'phone' | 'carpool' | 'other';
@@ -174,7 +180,7 @@ export const DEFENSES: { id: string; label: Key; en: string }[] = [
 
 /**
  * Who runs the service and the refund terms, shown on the information page (terms, privacy, refunds).
- * Confirmed by the owner on 2026-12-14: operator name, contact email, price $29.99, and no refund based on the
+ * Confirmed by the owner on 2026-12-14: operator name, contact email, price (2026-12-15: $29.99 with Apple, card $27.59 so that the card nets $1 more than Apple after fees), and no refund based on the
  * court's decision. While `published` is false the page is linked only in preview builds.
  */
 export const LEGAL = {

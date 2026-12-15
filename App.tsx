@@ -7,6 +7,7 @@ import { Intro } from './src/Intro';
 import { loadStored, saveStored } from './src/storage';
 import { LANGS, t, type Lang } from './src/i18n';
 import { confirmPayment, hasBackend, ticketStatus } from './src/api';
+import { recoverApple } from './src/nativePay';
 import { buildStatement, emptyDraft, type Draft } from './src/logic';
 import { Info, Calc, Check, Checklist, Defenses, Disclosure, Evidence, Facts, FLOW, Home, Packet, Pay, Result, type ScreenId, type ScreenProps } from './src/screens';
 import { Btn, C, Note } from './src/ui';
@@ -121,6 +122,13 @@ export default function App() {
     // Runs once on load, with the draft restored from storage.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // iPhone: an Apple purchase that was paid but not delivered (app closed mid-way) is finished at the next launch.
+  useEffect(() => {
+    if (!hydrated || Platform.OS === 'web' || !hasBackend || draft.paid || !draft.ticketId) return;
+    recoverApple(draft.ticketId, draft.ticketSecret).then((ok) => ok && unlock());
+    // Once, after the saved draft has been read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated]);
   const checkAgain = () => {
     setPayNote('checking');
     ticketStatus(draft.ticketId, draft.ticketSecret)

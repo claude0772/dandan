@@ -51,5 +51,6 @@ const STRIPE_LOCALE: Record<Lang, string> = { en: 'en', es: 'es', 'zh-Hant': 'zh
 export const startCheckout = (ticketId: string, secret: string, returnUrl: string, lang: Lang) =>
   call<{ url?: string; paid?: boolean }>({ action: 'checkout', ticketId, secret, returnUrl, locale: STRIPE_LOCALE[lang] });
 export const confirmPayment = (ticketId: string, secret: string, sessionId: string) => call<{ paid: boolean }>({ action: 'confirm', ticketId, secret, sessionId });
+export const appleConfirm = (ticketId: string, secret: string, jws: string) => call<{ paid: boolean }>({ action: 'apple', ticketId, secret, jws });
 export const ticketStatus = (ticketId: string, secret: string) => call<{ paid: boolean }>({ action: 'status', ticketId, secret });
 export const translateStatement = (ticketId: string, secret: string, text: string) => call<{ english: string }>({ action: 'translate', ticketId, secret, text });

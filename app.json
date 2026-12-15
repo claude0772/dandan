@@ -10,7 +10,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.inventharbor.dandan",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "SKIncludeConsumableInAppPurchaseHistory": true
       }
     },
     "android": {
@@ -26,6 +27,12 @@
       "favicon": "./assets/favicon.png",
       "output": "single",
       "bundler": "metro"
-    }
+    },
+    "plugins": [
+      "expo-web-browser",
+      "expo-iap"
+    ],
+    "scheme": "dandan",
+    "owner": "inventharbors-team"
   }
 }

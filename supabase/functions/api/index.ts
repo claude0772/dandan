@@ -3,8 +3,15 @@
 // The secret proves who may pay for, unlock and translate that ticket. Only its SHA-256 hash is stored.
 // JWT verification is off for this function because it does its own check with the ticket secret.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import * as x509 from 'npm:@peculiar/x509@1.12.3';
+import { verifyAppleJws } from './apple.ts';
 
-const PRICE_CENTS = 2999;
+/** Price of one ticket paid with Stripe (website, and the web-payment button in the iPhone app). The Apple price is set in App Store Connect. */
+const PRICE_CENTS = 2759; // $27.59: after Stripe's 2.9% + $0.30 it nets $26.49, $1 more than Apple's $25.49 for $29.99 (15% small-business rate)
+/** In-app purchase: one consumable product per ticket, bought in the iPhone app. Must match App Store Connect. */
+const APPLE_BUNDLE_ID = 'com.inventharbor.dandan';
+const APPLE_PRODUCT_ID = 'com.inventharbor.dandan.ticket';
+const APPLE_ROOT_URL = 'https://www.apple.com/certificateauthority/AppleRootCA-G3.cer';
 const MAX_TRANSLATIONS = 8;
 const MAX_TEXT = 8000;
 const ORIGINS = (Deno.env.get('ALLOWED_ORIGINS') ?? 'https://ticket.inventharbor.com').split(',').map((s) => s.trim()).filter(Boolean);
@@ -51,10 +58,35 @@ async function findTicket(id: unknown, secret: unknown): Promise<Ticket | null> 
   return (data as Ticket | null) ?? null;
 }
 
-async function markPaid(ticketId: string, ref: string, email: string | null, amount: number | null) {
+async function markPaid(ticketId: string, ref: string, email: string | null, amount: number | null, via: 'stripe' | 'apple' = 'stripe') {
   // Only an unpaid ticket is updated, so a webhook retry or a second confirm changes nothing.
-  const { error } = await db.from('tickets').update({ paid_at: new Date().toISOString(), paid_via: 'stripe', payment_ref: ref, email, amount_cents: amount }).eq('id', ticketId).is('paid_at', null);
+  const { error } = await db.from('tickets').update({ paid_at: new Date().toISOString(), paid_via: via, payment_ref: ref, email, amount_cents: amount }).eq('id', ticketId).is('paid_at', null);
   if (error) console.error('markPaid', error.message);
+  return !error;
+}
+
+/** Creates the ticket row the first time a device uses this id; refuses an id that belongs to another secret. */
+async function claimTicket(ticketId: unknown, secret: unknown): Promise<{ ok: false; status: number; error: string } | { ok: true; paid: boolean }> {
+  if (typeof ticketId !== 'string' || !UUID.test(ticketId) || typeof secret !== 'string' || secret.length < 20 || secret.length > 200) return { ok: false, status: 400, error: 'bad_ticket' };
+  const hash = await sha256(secret);
+  const { data: existing } = await db.from('tickets').select('id, secret_hash, paid_at').eq('id', ticketId).maybeSingle();
+  if (existing && existing.secret_hash !== hash) return { ok: false, status: 403, error: 'forbidden' };
+  if (existing?.paid_at) return { ok: true, paid: true };
+  if (!existing) {
+    const { error } = await db.from('tickets').insert({ id: ticketId, secret_hash: hash });
+    if (error) return { ok: false, status: 500, error: 'db' };
+  }
+  return { ok: true, paid: false };
+}
+
+// Apple Root CA - G3, fetched once per instance from apple.com and compared byte for byte with the root in each JWS.
+let appleRoot: Uint8Array | null = null;
+async function appleRootDer(): Promise<Uint8Array> {
+  if (appleRoot) return appleRoot;
+  const r = await fetch(APPLE_ROOT_URL);
+  if (!r.ok) throw new Error('apple_unavailable');
+  appleRoot = new Uint8Array(await r.arrayBuffer());
+  return appleRoot;
 }
 
 const TRANSLATE_SYSTEM = `You translate a driver's own written statement for a California traffic court into plain English.
@@ -103,16 +135,10 @@ Deno.serve(async (req: Request) => {
     switch (body.action) {
       case 'checkout': {
         const { ticketId, secret, returnUrl, locale } = body as Record<string, string>;
-        if (typeof ticketId !== 'string' || !UUID.test(ticketId) || typeof secret !== 'string' || secret.length < 20 || secret.length > 200) return json(req, 400, { error: 'bad_ticket' });
         if (typeof returnUrl !== 'string' || !ORIGINS.some((o) => returnUrl === o || returnUrl.startsWith(`${o}/`))) return json(req, 400, { error: 'bad_return' });
-        const hash = await sha256(secret);
-        const { data: existing } = await db.from('tickets').select('id, secret_hash, paid_at').eq('id', ticketId).maybeSingle();
-        if (existing && existing.secret_hash !== hash) return json(req, 403, { error: 'forbidden' });
-        if (existing?.paid_at) return json(req, 200, { paid: true });
-        if (!existing) {
-          const { error } = await db.from('tickets').insert({ id: ticketId, secret_hash: hash });
-          if (error) return json(req, 500, { error: 'db' });
-        }
+        const c = await claimTicket(ticketId, secret);
+        if (!c.ok) return json(req, c.status, { error: c.error });
+        if (c.paid) return json(req, 200, { paid: true });
         const back = returnUrl.split('?')[0].split('#')[0];
         const session = await stripe('checkout/sessions', {
           mode: 'payment',
@@ -135,9 +161,28 @@ Deno.serve(async (req: Request) => {
         const sessionId = body.sessionId;
         if (typeof sessionId !== 'string' || !/^cs_[A-Za-z0-9_]+$/.test(sessionId)) return json(req, 400, { error: 'bad_session' });
         const s = await stripe(`checkout/sessions/${sessionId}`);
-        const ok = s.client_reference_id === ticket.id && s.payment_status === 'paid' && s.amount_total === PRICE_CENTS;
+        const ok = s.client_reference_id === ticket.id && s.payment_status === 'paid' && s.amount_total >= PRICE_CENTS;
         if (ok) await markPaid(ticket.id, s.id, s.customer_details?.email ?? null, s.amount_total);
         return json(req, 200, { paid: ok });
+      }
+      case 'apple': {
+        // iPhone in-app purchase. The app sends the signed transaction; the ticket id travels inside it as appAccountToken.
+        const c = await claimTicket(body.ticketId, body.secret);
+        if (!c.ok) return json(req, c.status, { error: c.error });
+        if (c.paid) return json(req, 200, { paid: true });
+        if (typeof body.jws !== 'string') return json(req, 400, { error: 'bad_jws' });
+        let tx;
+        try {
+          tx = await verifyAppleJws(body.jws, await appleRootDer(), x509);
+        } catch (e) {
+          const code = e instanceof Error ? e.message : 'apple_invalid';
+          return json(req, code === 'apple_unavailable' ? 503 : 400, { error: code === 'apple_unavailable' ? code : 'apple_invalid' });
+        }
+        const ok = tx.bundleId === APPLE_BUNDLE_ID && tx.productId === APPLE_PRODUCT_ID && !tx.revocationDate && typeof tx.appAccountToken === 'string' && tx.appAccountToken.toLowerCase() === String(body.ticketId).toLowerCase();
+        if (!ok) return json(req, 400, { error: 'apple_mismatch' });
+        const saved = await markPaid(String(body.ticketId), `apple:${tx.transactionId}`, null, typeof tx.price === 'number' ? Math.round(tx.price / 10) : null, 'apple');
+        if (!saved) return json(req, 409, { error: 'apple_used' });
+        return json(req, 200, { paid: true, environment: tx.environment ?? null });
       }
       case 'status': {
         const ticket = await findTicket(body.ticketId, body.secret);

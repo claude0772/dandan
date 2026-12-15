@@ -3,7 +3,7 @@
 // JWT verification is off because Stripe cannot send one. The Stripe signature is verified instead.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
-const PRICE_CENTS = 2999;
+const PRICE_CENTS = 2759; // must match PRICE_CENTS in ../api/index.ts
 const TOLERANCE_SECONDS = 300;
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
@@ -39,7 +39,7 @@ Deno.serve(async (req: Request) => {
   if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
     const s = event.data.object;
     const ticketId = s.metadata?.ticket_id ?? s.client_reference_id;
-    if (ticketId && s.payment_status === 'paid' && s.amount_total === PRICE_CENTS) {
+    if (ticketId && s.payment_status === 'paid' && s.amount_total >= PRICE_CENTS) {
       const { error } = await db
         .from('tickets')
         .update({ paid_at: new Date().toISOString(), paid_via: 'stripe', payment_ref: s.id, email: s.customer_details?.email ?? null, amount_cents: s.amount_total })

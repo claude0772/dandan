@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
+import { appleReady, nativePayAvailable, payOnWeb, payWithApple, type PayResult } from './nativePay';
 import { hasBackend, translationEnabled, newTicketId, newTicketSecret, startCheckout, translateStatement, ApiError } from './api';
 import { EVIDENCE_KINDS, buildTr205, buildTr220, savePdf, unsupportedChars, type EvidenceKind } from './pdf';
-import { LEGAL, COUNTIES, COURTS, DEFENSES, LEVELS, PRICE, QUESTIONS, TYPES, type County, type Level, type TicketType, type YesNo } from './data';
+import { LEGAL, COUNTIES, COURTS, DEFENSES, LEVELS, PRICE, WEB_PRICE, QUESTIONS, TYPES, type County, type Level, type TicketType, type YesNo } from './data';
 import { formatDate, t, type Key, type Lang } from './i18n';
 import { NEW_TRIAL_DAYS, addDays, buildStatement, checkTicket, daysUntil, money, parseDate, parseMoney, type Draft } from './logic';
 import { Btn, Card, Choice, Field, H1, H2, Note, P, Row, Tick } from './ui';
@@ -34,7 +35,7 @@ export function Home({ lang, go }: ScreenProps) {
     <View>
       <H1>{t(lang, 'home.title')}</H1>
       <P>{t(lang, 'home.sub')}</P>
-      <Note kind="good">{t(lang, 'home.price')}</Note>
+      <Note kind="good">{t(lang, 'home.price', { price: money(PRICE) })}</Note>
       <Btn label={t(lang, 'home.start')} onPress={() => go('check')} />
       <Btn kind="ghost" label={t(lang, 'home.calc')} onPress={() => go('calc')} />
       <Card>
@@ -87,7 +88,7 @@ export function Calc({ lang, go }: ScreenProps) {
           </Card>
           <Card>
             <H2>{t(lang, 'calc.contest')}</H2>
-            <P>{t(lang, 'calc.contestTotal', { a: money(b) })}</P>
+            <P>{t(lang, 'calc.contestTotal', { a: money(b), price: money(PRICE) })}</P>
           </Card>
           <Note>{t(lang, 'calc.note')}</Note>
         </View>
@@ -190,7 +191,7 @@ export function Disclosure({ lang, d, set, go }: ScreenProps) {
         <P>1. {t(lang, 'disclosure.1')}</P>
         <P>2. {t(lang, 'disclosure.2')}</P>
         <P>3. {t(lang, 'disclosure.3')}</P>
-        <P>4. {t(lang, refund)}</P>
+        <P>4. {t(lang, refund, { price: money(PRICE) })}</P>
       </Card>
       <Tick label={t(lang, 'disclosure.agree')} checked={d.agreed} onToggle={() => set({ agreed: !d.agreed })} />
       <Btn label={t(lang, 'common.continue')} disabled={!d.agreed} onPress={() => go('facts')} />
@@ -280,43 +281,83 @@ export function Evidence({ lang, d, set, go }: ScreenProps) {
 export function Pay({ lang, d, set, go }: ScreenProps) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const native = Platform.OS !== 'web';
+  // iPhone: the App Store's own price string for one ticket, null while loading or when Apple payment is unavailable.
+  const [applePrice, setApplePrice] = useState<string | null | undefined>(undefined);
+  const native = nativePayAvailable && hasBackend;
+  useEffect(() => {
+    if (native) appleReady().then(setApplePrice);
+  }, [native]);
+  const unlock = () => {
+    set({ paid: true, statement: d.statement ?? buildStatement(d) });
+    go('packet');
+  };
+  // Saved before leaving for the payment, so the purchase can be matched when the user comes back.
+  const ids = () => {
+    const ticketId = d.ticketId || newTicketId();
+    const ticketSecret = d.ticketSecret || newTicketSecret();
+    set({ ticketId, ticketSecret });
+    return { ticketId, ticketSecret };
+  };
+  const nativeResult = (r: PayResult, failKey: Key) => {
+    if (r === 'paid') return unlock();
+    setErr(t(lang, r === 'cancelled' ? 'pay.cancelled' : r === 'pending' ? 'pay.pending' : failKey));
+  };
+  const payApple = async () => {
+    setBusy(true);
+    setErr(null);
+    const { ticketId, ticketSecret } = ids();
+    nativeResult(await payWithApple(ticketId, ticketSecret), 'pay.appleFail');
+    setBusy(false);
+  };
+  const payCard = async () => {
+    setBusy(true);
+    setErr(null);
+    const { ticketId, ticketSecret } = ids();
+    nativeResult(await payOnWeb(ticketId, ticketSecret, lang), 'pay.error');
+    setBusy(false);
+  };
   const pay = async () => {
-    if (!hasBackend) {
-      set({ paid: true, statement: buildStatement(d) });
-      go('packet');
-      return;
-    }
+    if (!hasBackend) return unlock();
     setBusy(true);
     setErr(null);
     try {
-      const ticketId = d.ticketId || newTicketId();
-      const ticketSecret = d.ticketSecret || newTicketSecret();
-      // Saved before leaving for Stripe, so the purchase can be matched when the user comes back.
-      set({ ticketId, ticketSecret });
+      const { ticketId, ticketSecret } = ids();
       const r = await startCheckout(ticketId, ticketSecret, window.location.origin + window.location.pathname, lang);
-      if (r.paid) {
-        set({ paid: true, statement: d.statement ?? buildStatement(d) });
-        go('packet');
-      } else if (r.url) {
+      if (r.paid) return unlock();
+      if (r.url) {
         window.location.assign(r.url);
         return;
-      } else {
-        setErr(t(lang, 'pay.error'));
       }
+      setErr(t(lang, 'pay.error'));
     } catch {
       setErr(t(lang, 'pay.error'));
     }
     setBusy(false);
   };
+  if (native) {
+    return (
+      <View>
+        <H1>{t(lang, 'pay.title')}</H1>
+        <Card>
+          <Row k={t(lang, 'pay.item')} v={applePrice || money(PRICE)} />
+        </Card>
+        <Btn label={t(lang, 'pay.apple', { price: applePrice || money(PRICE) })} disabled={busy || !applePrice} onPress={payApple} />
+        {applePrice === null ? <Note kind="warn">{t(lang, 'pay.appleOff')}</Note> : null}
+        <Btn label={t(lang, 'pay.webCard', { price: money(WEB_PRICE) })} kind="ghost" disabled={busy} onPress={payCard} />
+        <Note>{t(lang, 'pay.webNote')}</Note>
+        {err ? <Note kind="warn">{err}</Note> : null}
+        <P dim>{t(lang, 'pay.noGuarantee')}</P>
+      </View>
+    );
+  }
   return (
     <View>
       <H1>{t(lang, 'pay.title')}</H1>
       <Card>
         <Row k={t(lang, 'pay.item')} v={money(PRICE)} />
       </Card>
-      {!hasBackend ? <Note kind="warn">{t(lang, 'pay.simNote')}</Note> : native ? <Note kind="warn">{t(lang, 'pay.iosSoon')}</Note> : <Note>{t(lang, 'pay.secure')}</Note>}
-      <Btn label={t(lang, hasBackend ? 'pay.buttonReal' : 'pay.button')} disabled={busy || (hasBackend && native)} onPress={pay} />
+      {!hasBackend ? <Note kind="warn">{t(lang, 'pay.simNote')}</Note> : <Note>{t(lang, 'pay.secure')}</Note>}
+      <Btn label={hasBackend ? t(lang, 'pay.buttonReal', { price: money(PRICE) }) : t(lang, 'pay.button')} disabled={busy} onPress={pay} />
       {err ? <Note kind="warn">{err}</Note> : null}
       <P dim>{t(lang, 'pay.noGuarantee')}</P>
     </View>

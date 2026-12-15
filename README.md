@@ -81,3 +81,11 @@ npx tsx scripts/test-pdf.mts out # fills sample forms into out/ and checks them
 - No "AI lawyer", no win rates, no "guaranteed dismissal". Refund wording: "you can ask for the service fee back", never a guarantee.
 - The app does not mail or file anything for the user.
 - The legal questions (legal document assistant registration, unauthorized practice of law) have not been reviewed by a lawyer.
+
+## Payment (2026-12-15)
+
+- Website: Stripe Checkout, **$27.59** (`PRICE_CENTS` in `supabase/functions/api` and `stripe-webhook`, `WEB_PRICE` in `src/data.ts`).
+- iPhone app: the user picks **Apple in-app purchase $29.99** (consumable `com.inventharbor.dandan.ticket`, App Store Connect app 6847709438) or **card on the web $27.59** (Stripe in an in-app browser session; Stripe returns to `/app-return/`, which opens `dandan://pay`).
+- The card price is set so it nets $1 more than Apple: Apple keeps 15% of $29.99 → $25.49; Stripe keeps 2.9% + $0.30 of $27.59 → $26.49.
+- Apple purchases are checked on the server (`action: 'apple'`, `supabase/functions/api/apple.ts`): the StoreKit 2 JWS must chain to Apple Root CA - G3 and carry the ticket id as `appAccountToken`. Test: `npx tsx scripts/test-apple.mts`.
+- Build: `eas.json` production profile (EXPO_PUBLIC_API_URL set), `ascAppId` 6847709438.

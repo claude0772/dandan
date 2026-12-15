@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Back to DanDan</title>
+<style>body{font:17px/1.5 -apple-system,system-ui,sans-serif;margin:0;padding:48px 24px;text-align:center;color:#1d2433}a{display:inline-block;margin-top:16px;padding:14px 22px;border-radius:12px;background:#1d2433;color:#fff;text-decoration:none}</style>
+</head>
+<body>
+<p>Returning to the DanDan app…</p>
+<a id="back" href="dandan://pay">Open DanDan</a>
+<script>
+// Stripe Checkout sends the iPhone app's payments here; this hands the result back to the app.
+(function () {
+  var q = new URLSearchParams(location.search), out = new URLSearchParams();
+  var paid = q.get('paid'), sid = q.get('session_id');
+  if (paid === '1' || paid === '0') out.set('paid', paid);
+  if (sid && /^cs_[A-Za-z0-9_]{10,200}$/.test(sid)) out.set('session_id', sid);
+  var url = 'dandan://pay' + (out.toString() ? '?' + out : '');
+  document.getElementById('back').href = url;
+  location.replace(url);
+})();
+</script>
+</body>
+</html>
